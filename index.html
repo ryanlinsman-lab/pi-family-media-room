@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:; img-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Pi Family Media Room</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10191a;color:#f4f3ea;font:1rem/1.55 system-ui,sans-serif}header,main,footer{width:min(1100px,92%);margin:auto}header{padding:1.7rem 0;border-bottom:1px solid #40504a;display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}.tag{font:700 .75rem/1.5 system-ui;letter-spacing:.16em;text-transform:uppercase;color:#adddc6}h1{font-size:clamp(2.6rem,7vw,5.8rem);line-height:1;letter-spacing:-.055em;margin:.5rem 0 1rem}p{color:#c5d0c8}main{padding:clamp(2rem,6vw,5rem) 0 2rem}.hero{max-width:42rem;margin-bottom:2rem}.room{display:grid;grid-template-columns:2fr 1fr;gap:1rem}.panel{min-width:0;background:#1b2827;border:1px solid #40504a;border-radius:1.3rem;padding:1.3rem}h2{margin:.3rem 0}.screen{display:grid;place-items:center;min-height:16rem;background:#0d1515;border-radius:.8rem;padding:1rem;text-align:center}.screen img,.screen video{max-width:100%;max-height:65vh}.screen audio{width:100%}input,button{font:inherit;max-width:100%}input::file-selector-button,button{background:#d0f1a1;color:#142015;border:0;border-radius:.5rem;padding:.65rem .85rem;cursor:pointer;font-weight:700}button{margin-top:.6rem;text-align:left;overflow-wrap:anywhere}button[aria-current=true]{outline:2px solid #fff;outline-offset:2px}:focus-visible{outline:3px solid #f6c583;outline-offset:4px}ul{list-style:none;padding:0}footer{padding:1rem 0 2rem;border-top:1px solid #40504a;color:#c5d0c8}a{color:#adddc6}@media(max-width:700px){.room{grid-template-columns:1fr}}
+</style>
+<header><strong>Pi Family Media Room</strong><span class="tag">Raspberry Pi project · Starter</span></header>
+<main>
+<section class="hero"><span class="tag">Movies · Music · Photos</span><h1>It's family<br>movie night.</h1><p>Play a video or song, or open a photo from this device. This is a public demo with no shared library; the files you choose are opened only in this tab.</p></section>
+<div class="room">
+<section class="panel" aria-labelledby="viewer-title"><span class="tag">01 / Viewer</span><h2 id="viewer-title">Now playing</h2><div class="screen" id="screen"><p>Choose a file to get started.</p></div><p id="status" role="status">Nothing selected.</p></section>
+<section class="panel" aria-labelledby="queue-title"><span class="tag">02 / This session</span><h2 id="queue-title">Media queue</h2><label for="picker">Choose local files</label><br><input id="picker" type="file" accept="video/*,audio/*,image/*" multiple aria-describedby="privacy"><p id="privacy">No uploads. Refreshing or closing the page clears the queue.</p><ul id="queue"></ul><button id="clear" type="button" hidden>Clear queue</button></section>
+</div></main>
+<footer>Made for the home screen · No accounts, uploads, or shared storage.</footer>
+<script>
+const get=id=>document.getElementById(id);
+const screen=get('screen'), status=get('status'), queue=get('queue'), picker=get('picker'), clear=get('clear');
+let current=null;
+function release(){screen.replaceChildren();if(current){URL.revokeObjectURL(current);current=null;}}
+function show(file,button){
+  release();
+  for(const item of queue.querySelectorAll('button'))item.removeAttribute('aria-current');
+  button.setAttribute('aria-current','true');
+  const kind=file.type.split('/')[0];
+  const media=document.createElement(kind==='image'?'img':kind);
+  if(kind==='image')media.alt=file.name;else{media.controls=true;media.preload='metadata';}
+  if(kind==='video')media.playsInline=true;
+  current=URL.createObjectURL(file);
+  const source=current;
+  media.addEventListener('error',()=>{if(current===source)status.textContent='This file could not be opened. Try a format supported by your browser.';});
+  media.src=source;
+  screen.append(media);
+  status.textContent='Selected: '+file.name;
+}
+function reset(){release();screen.textContent='Choose a file to get started.';queue.replaceChildren();clear.hidden=true;status.textContent='Nothing selected.';}
+picker.addEventListener('change',()=>{
+  const files=Array.from(picker.files);
+  picker.value='';
+  if(!files.length)return;
+  reset();
+  let first;
+  for(const file of files){
+    if(!/^(audio|video|image)\//.test(file.type))continue;
+    const item=document.createElement('li'), button=document.createElement('button');
+    button.type='button';button.textContent=file.name;item.append(button);queue.append(item);
+    button.addEventListener('click',()=>show(file,button));
+    if(!first)first=()=>show(file,button);
+  }
+  if(first){clear.hidden=false;first();}else status.textContent='No supported media files were selected.';
+});
+clear.addEventListener('click',()=>{reset();picker.focus();});
+</script>
+</html>
